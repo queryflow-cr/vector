@@ -120,6 +120,7 @@ module QueryFlow
       end
     end
 
+    # Registers a two-argument `Float64` vector similarity/distance UDF named `name` on `session`.
     private def self.register_binary_metric(
       session : Session,
       name : String,

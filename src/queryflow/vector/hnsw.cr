@@ -184,7 +184,10 @@ module QueryFlow
         end
       end
 
+      # Single-partition `RecordBatchStream` that executes the HNSW top-`k` search on first
+      # pull and yields one `Arrow::RecordBatch`, `Watermark::MAX`, and `EndOfStream`.
       private class VectorSearchStream < RecordBatchStream
+        # Projected output Arrow schema emitted by this stream.
         getter schema : Arrow::Schema
 
         @index : HnswIndex
@@ -200,6 +203,8 @@ module QueryFlow
         @cancellation : CancellationToken
         @state : Int32 = 0
 
+        # Creates a `VectorSearchStream` with the index, query vector, search parameters,
+        # optional projection/fetch/filter pushdown, memory pool, and cancellation token.
         def initialize(
           @index : HnswIndex,
           @query : Array(Float32),
@@ -216,6 +221,8 @@ module QueryFlow
         )
         end
 
+        # Advances the stream state machine, emitting the nearest-neighbor batch, then
+        # `Watermark::MAX`, and finally `EndOfStream`.
         def next_message : StreamMessage
           return EndOfStream.new if @state >= 2 || @cancellation.cancelled?
 
@@ -244,10 +251,13 @@ module QueryFlow
           EndOfStream.new
         end
 
+        # Marks this stream as exhausted so subsequent `#next_message` calls return `EndOfStream`.
         def close : Nil
           @state = 2
         end
 
+        # Materializes `(doc_id, distance)` matches and optional metadata lookup columns into
+        # an off-GC `Arrow::RecordBatch` respecting `@projection`.
         private def build_batch(hits : Array({Int64, Float64})) : Arrow::RecordBatch
           col_indices = @projection || Array(Int32).new(@full_schema.size) { |i| i }
           columns = Array(Arrow::ColumnArray).new(col_indices.size)

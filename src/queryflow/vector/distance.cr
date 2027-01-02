@@ -258,6 +258,7 @@ module QueryFlow
         end
       end
 
+      # Extracts a zero-copy or parsed `VectorSlice` from `src` at `row`, returning `nil` for nulls.
       private def extract_row(src : Arrow::ColumnArray, row : Int32) : VectorSlice?
         return nil if src.null?(row)
 
@@ -302,6 +303,8 @@ module QueryFlow
         end
       end
 
+      # Copies integer list elements in `s...e` into a reusable `Float64` scratch buffer and
+      # returns a `Slice(Float64)` view, or `nil` if any element in the range is null.
       private def extract_int_list(
         vals : Arrow::PrimitiveArray(T),
         s : Int32,
